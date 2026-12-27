@@ -2,21 +2,33 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm run vercel-install",
-
-  
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "client/dist",
-  "functions": {e
-    
+  "functions": {
     "api/index.js": {
-      "includeFiles": "{client/dist/**,supabase/schema.sql}",
+      "includeFiles": "supabase/schema.sql",
       "maxDuration": 30
     }
   },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/api/:path*",
       "destination": "/api/index.js"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ],
   "crons": [

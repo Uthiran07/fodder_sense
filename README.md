@@ -240,8 +240,9 @@ npm run build:client        # builds client/dist
 npm start                   # Express serves the API and the built React app on port 5050
 ```
 
-When Express serves `client/dist`, leave `VITE_API_URL` empty so the dashboard calls the same
-origin (`/api`).
+When Express serves `client/dist` locally, leave `VITE_API_URL` empty so the dashboard calls the
+same origin (`/api`). On Vercel, the same `client/dist` build is served directly from the CDN and
+the API runs as a serverless function on the same origin.
 
 ## Configuration
 
@@ -299,7 +300,7 @@ Run from the repository root (or with `npm --prefix server` / `npm --prefix clie
 
 | Command | What it does |
 | ------- | ------------ |
-| `npm run install:all` | Install server and client dependencies |
+| `npm run install:all` | Install server and client dependencies from their lockfiles (`npm ci`) |
 | `npm run db:push` | Apply `supabase/schema.sql` and run the first-boot admin/device bootstrap |
 | `npm run dev:server` | Start API with Node `--watch` (port from `server/.env`) |
 | `npm run dev:client` | Start Vite dev server |
@@ -505,9 +506,11 @@ npm run build:client    # verifies the production bundle compiles into client/di
 ## Deploying to Vercel + Supabase
 
 The repository is prepared for a single Vercel project that serves both the API and the built
-dashboard. `vercel.json` sets the install/build commands, bundles `client/dist` and
-`supabase/schema.sql` with the `api/index.js` function (30 s max duration), rewrites every route
-to the Express app, and registers a daily cron for `/api/cron`.
+dashboard. `vercel.json` sets the install/build commands, serves the Vite build (`client/dist`)
+from Vercel's CDN with long-lived caching for hashed assets, bundles `supabase/schema.sql` with
+the `api/index.js` Express function (30 s max duration) and routes `/api/*` to it, rewrites all
+other paths to `index.html` for client-side routing, and registers a daily cron for `/api/cron`.
+`package.json` pins Node.js to `22.x` for consistent builds and functions.
 
 ### 1. Create the Supabase database
 

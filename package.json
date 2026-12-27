@@ -4,11 +4,11 @@
   "private": true,
   "description": "Fodder Sense: Adaptive, water-efficient IoT-based automated indoor hydroponic fodder cultivation system (React + Express serverless on Vercel + Supabase Postgres)",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "scripts": {
-    "install:all": "npm install --prefix server && npm install --prefix client",
-    "vercel-install": "npm install --prefix server && npm install --prefix client",
+    "install:all": "npm ci --prefix server && npm ci --prefix client",
+    "vercel-install": "npm ci --prefix server && npm ci --prefix client",
     "vercel-build": "npm run build --prefix client",
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
