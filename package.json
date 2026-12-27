@@ -14,8 +14,14 @@
     "dev:client": "npm run dev --prefix client",
     "build:client": "npm run build --prefix client",
     "db:push": "npm run db:push --prefix server",
+    "db:seed": "npm run db:seed --prefix server",
+    "db:clear-sample": "npm run db:clear-sample --prefix server",
+    "db:setup": "npm run db:push && npm run db:seed",
     "smoke": "npm run smoke --prefix server",
     "simulate": "npm run simulate --prefix server",
     "start": "npm run start --prefix server"
+  },
+  "devDependencies": {
+    "supabase": "^3.8.0"
   }
 }

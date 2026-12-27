@@ -52,7 +52,11 @@ const schema = z.object({
 
   // Optional controller bootstrap (only used while the devices table is empty).
   BOOTSTRAP_DEVICE_ID: z.string().trim().max(60).optional().default(''),
-  BOOTSTRAP_DEVICE_API_KEY: z.string().trim().min(12).max(200).optional(),
+  // Empty/blank values in .env mean "not configured" (both are paired below).
+  BOOTSTRAP_DEVICE_API_KEY: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().trim().min(12).max(200).optional()
+  ),
 
   // Optional shared secret for Vercel Cron / scheduled maintenance calls:
   //   Authorization: Bearer <CRON_SECRET>

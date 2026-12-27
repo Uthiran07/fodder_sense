@@ -35,16 +35,49 @@ Notes:
   (`https://supabase.com/dashboard/project/<project-ref>`).
 - SSL is enabled automatically for any non-localhost host (`DB_SSL` can stay unset).
 
+**This workspace targets project `ezakjpxjduqunisbavjv` (region `eu-west-1`):**
+
+```ini
+# Vercel DATABASE_URL / server/.env  (transaction pooler, port 6543)
+DATABASE_URL=postgresql://postgres.ezakjpxjduqunisbavjv:<password>@aws-0-eu-west-1.pooler.supabase.com:6543/postgres
+
+# Optional local/migration fallback (session pooler, port 5432)
+DATABASE_URL=postgresql://postgres.ezakjpxjduqunisbavjv:<password>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres
+```
+
+Reset the database password at
+<https://supabase.com/dashboard/project/ezakjpxjduqunisbavjv/database/settings> if you don't have it.
+Never paste the password into chat — put it directly into `server/.env` or the Vercel dashboard.
+
 ---
 
 ## 3. Create the tables and add sample data
 
-In the Supabase dashboard open **SQL Editor → New query**:
+### Option A — Supabase SQL Editor (no password needed in the repo)
+
+Open <https://supabase.com/dashboard/project/ezakjpxjduqunisbavjv/sql/new>:
 
 1. Paste the entire contents of [`schema.sql`](schema.sql) → **Run**.
    This creates all 11 tables, indexes, triggers and Row Level Security. No rows are inserted.
 2. Paste the entire contents of [`seed.sql`](seed.sql) → **Run**.
    This inserts/refreshes the demo data (safe to run again at any time).
+
+### Option B — from the repo (uses `DATABASE_URL` from `server/.env`)
+
+1. In `server/.env`, replace `YOUR-DATABASE-PASSWORD` in `DATABASE_URL` with your real password
+   (the file is git-ignored; this workspace already contains the project URL and a random local
+   `JWT_SECRET`). Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the first admin.
+2. From the repo root run:
+
+   ```powershell
+   npm run db:setup          # schema + first-boot bootstrap + demo seed
+   # or individually:
+   npm run db:push           # schema.sql (+ first-boot admin/device)
+   npm run db:seed           # seed.sql  (demo data)
+   npm run db:clear-sample   # seed_clear.sql (remove demo data only)
+   ```
+
+   These scripts work against the pooler URL on port `6543` or `5432` and are safe to re-run.
 
 Verify in **Table Editor**: you should see rows in `devices`, `sensor_readings`,
 `growth_cycles`, `trays`, `schedules`, `water_usage`, `pump_logs`, `notifications` and
@@ -53,6 +86,20 @@ Verify in **Table Editor**: you should see rows in `devices`, `sensor_readings`,
 > `seed.sql` does **not** touch `users`. Your admin account is created from the
 > `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment variables the first time the API starts
 > against an empty `users` table.
+
+### Supabase CLI (optional)
+
+`supabase` is installed as a dev dependency (`npx supabase`) and `supabase/config.jsonc` was
+generated with `npx supabase init`. To use linked CLI commands:
+
+```powershell
+npx supabase login                              # run in YOUR own terminal (opens browser)
+npx supabase link --project-ref ezakjpxjduqunisbavjv
+npx supabase db push --dry-run --remote         # preview
+```
+
+The schema currently lives in `supabase/schema.sql` (not a `migrations/` folder), so apply it with
+Option A/B above unless you deliberately convert it to a migration.
 
 ---
 
@@ -69,6 +116,8 @@ Verify in **Table Editor**: you should see rows in `devices`, `sensor_readings`,
 | `ADMIN_PASSWORD` | Admin password (≥ 8 characters) — change it later in Profile |
 | `CRON_SECRET` | Random string; Vercel Cron sends it as `Authorization: Bearer <CRON_SECRET>` |
 | `DB_AUTO_MIGRATE` | `true` (default — apply `schema.sql` automatically if tables are missing) |
+| `VITE_SUPABASE_URL` | `https://ezakjpxjduqunisbavjv.supabase.co` (build-time, safe for browser) |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_Hi8l-egL12RPA-K0PNVgGw_qIEX097o` (publishable key only) |
 
 Optional: `BOOTSTRAP_DEVICE_ID` + `BOOTSTRAP_DEVICE_API_KEY` (only used while `devices` is
 empty — the demo device already fills it, so skip unless you want your own controller),
@@ -79,29 +128,35 @@ empty — the demo device already fills it, so skip unless you want your own con
 
 - Do **not** set `VITE_API_URL` in Vercel — leave it unset/empty so the dashboard calls the
   same-origin `/api` routes.
+- `DATABASE_URL` and `JWT_SECRET` are the two secrets the server cannot run without. `VITE_*`
+  values are baked in at build time, so add them **before** redeploying.
 - After adding/changing environment variables, **redeploy** (Deployments → ⋯ → Redeploy)
-  so the serverless function picks them up.
+  so the serverless function (and any changed `VITE_*` values) is picked up.
 - Build settings: Root Directory = repository root; do not override Install/Build/Output
   commands (they come from `vercel.json`).
 
-### Local development (`server/.env`)
+### Local development (`server/.env` + `client/.env`)
 
-Copy `server/.env.example` → `server/.env`:
+Both files are already present in this workspace and git-ignored (`server/.env` was created from
+`server/.env.example`, `client/.env` holds the two browser-safe `VITE_SUPABASE_*` values):
 
 ```ini
+# server/.env — only the password placeholder needs your input
 NODE_ENV=development
 PORT=5050
 CLIENT_URL=http://localhost:5173
-DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
-JWT_SECRET=any-long-random-string-at-least-32-characters
+DATABASE_URL=postgresql://postgres.ezakjpxjduqunisbavjv:<password>@aws-0-eu-west-1.pooler.supabase.com:6543/postgres
+DB_AUTO_MIGRATE=true
+JWT_SECRET=<random 64-char hex value already generated for local dev>
 ADMIN_NAME=Farm Admin
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=ChangeThis@12345
-CRON_SECRET=
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
 ```
 
-Then `npm run install:all`, `npm run dev:server` and `npm run dev:client`.
-(`client/.env` can stay empty; the Vite dev proxy forwards `/api` to port 5050.)
+Fill `ADMIN_EMAIL` and `ADMIN_PASSWORD` if you want the first admin created while running locally
+(only happens while the `users` table is empty), then run `npm run db:push` (or `npm run db:setup`).
+The Vite dev proxy forwards `/api` to port 5050, so data edited in the dashboard goes through the
+Express API to Supabase Postgres.
 
 ---
 
@@ -172,12 +227,18 @@ delete from public.notifications where read = true;
 
 ### Option C — the app itself
 
-- **Growth** page: start a new cycle, record a harvest.
+- **Growth** page: edit tray name/seed/notes/sowing date, start a new cycle, record a harvest.
 - **Automation** page: system switch, Auto/Manual mode, manual pump, add/edit/delete schedules.
 - **Settings**: thresholds, water baseline/flow rate, farm details.
 - **Notifications**: mark read / delete / clear.
-- **Users** (`/register`, admin only): create farmer/admin accounts.
+- **Contact form** (`/about`): insert a message; admins can list/mark-read via API (`/api/contact`).
+- **Users** (`/register`, admin only): create farmer/admin accounts, activate/deactivate.
 - **Profile**: change name/password.
+
+These website actions call the Express API (`/api/...`), which runs SQL against your Supabase
+Postgres using `DATABASE_URL` (pooled connection). The browser never uses the publishable key to
+write tables directly — RLS is enabled with no policies so only the API's database role can
+read/write. That is why the server's `DATABASE_URL` must be configured for website CRUD to work.
 
 ---
 
@@ -222,7 +283,11 @@ API updates Postgres. That is why:
 - `anon` / `authenticated` roles are blocked by RLS (no policies) — the browser never talks
   to Supabase directly.
 
-If you specifically want WebSocket push updates via **Supabase Realtime** (`postgres_changes`
-subscriptions in the React app), that requires application changes (Realtime publication +
-authenticated/RLS policies or a server-side realtime channel) — tell me if you want that and
-I can implement it.
+`client/src/lib/supabase.js` exports a browser-safe `supabase-js` client built from
+`VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY`, ready for future Supabase features. It is
+not used for table CRUD because the tables are RLS-locked; opening them to `anon` CRUD would let
+anyone holding the public publishable key read or delete your farm data. If you specifically want
+direct browser CRUD via `supabase-js`, the safe route is to migrate login to **Supabase Auth** and
+add RLS policies for the `authenticated` role. WebSocket push updates via **Supabase Realtime**
+(`postgres_changes`) would likewise need Auth + RLS (or a server-side broadcast channel). Tell me
+if you want either and I can implement it.

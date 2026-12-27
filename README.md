@@ -281,9 +281,14 @@ git-ignored).
 | -------- | ------- | ------- |
 | `VITE_API_URL` | *(empty)* | REST base URL. Leave empty to use the same-origin `/api` path (recommended for Vercel and the Vite dev proxy). |
 | `VITE_PROXY_TARGET` | `http://127.0.0.1:5050` | Dev-server proxy target for `/api`. |
+| `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` | Supabase project URL for the browser-safe `supabase-js` client (`client/src/lib/supabase.js`). |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` | Supabase **publishable** key (browser-safe). Never put a secret/service-role key in the client or in `VITE_*`. |
 
-No environment variables are required for the client on Vercel — it calls the same deployment's
-`/api`.
+The dashboard's data CRUD (schedules, growth cycles, trays, notifications, settings, users) runs
+through the Express API, which talks to Supabase Postgres using `DATABASE_URL`. RLS stays enabled
+with no policies, so the browser's publishable key cannot read or write tables directly. The
+`VITE_SUPABASE_*` values only initialise the optional `supabase-js` client; they can be left
+unset and the dashboard still works.
 
 ### Database schema
 
@@ -306,6 +311,9 @@ Run from the repository root (or with `npm --prefix server` / `npm --prefix clie
 | ------- | ------------ |
 | `npm run install:all` | Install server and client dependencies from their lockfiles (`npm ci`) |
 | `npm run db:push` | Apply `supabase/schema.sql` and run the first-boot admin/device bootstrap |
+| `npm run db:seed` | Apply `supabase/seed.sql` (idempotent demo data — requires the schema) |
+| `npm run db:clear-sample` | Remove only the demo rows created by `seed.sql` (users/settings kept) |
+| `npm run db:setup` | `db:push` then `db:seed` — one command to prepare a fresh database with demo data |
 | `npm run dev:server` | Start API with Node `--watch` (port from `server/.env`) |
 | `npm run dev:client` | Start Vite dev server |
 | `npm run build:client` | Production build into `client/dist` |
@@ -526,6 +534,9 @@ other paths to `index.html` for client-side routing, and registers a daily cron 
 3. The schema does not need to be applied manually — the first API request applies
    `supabase/schema.sql` automatically (`DB_AUTO_MIGRATE=true`). If you prefer, paste it into the
    SQL Editor or run `DATABASE_URL=... npm run db:push`.
+4. Optional demo data: paste `supabase/seed.sql` in the SQL Editor after the schema, or run
+   `npm run db:seed` locally with `DATABASE_URL` set. `npm run db:setup` does schema + seed in one
+   step. Remove it later with `npm run db:clear-sample` (or `supabase/seed_clear.sql`).
 
 ### 2. Push the code to GitHub
 
@@ -535,11 +546,11 @@ git commit -m "Migrate to Supabase Postgres and Vercel serverless"
 git push origin main
 ```
 
-The target repository/branch is `jesronstark/fodder_sense` → `main`.
+The target repository/branch is `Uthiran07/fodder_sense` → `main`.
 
 ### 3. Import the project in Vercel
 
-1. In the Vercel dashboard choose **Add New → Project** and import `jesronstark/fodder_sense`.
+1. In the Vercel dashboard choose **Add New → Project** and import `Uthiran07/fodder_sense`.
 2. Leave the framework preset as detected/Other — `vercel.json` defines `installCommand`
    (`npm run vercel-install`) and `buildCommand` (`npm run vercel-build`) and output directory
    `client/dist`. Do not override them.
@@ -562,6 +573,8 @@ The target repository/branch is `jesronstark/fodder_sense` → `main`.
 | `DB_SSL` / `DB_POOL_MAX` / `DB_AUTO_MIGRATE` | Optional | Usually leave unset (SSL auto for non-localhost, pool 3 in production, auto-migrate on). |
 | `SENSOR_READING_TTL_DAYS` / `NOTIFICATION_TTL_DAYS` | Optional | Defaults 30 / 90. |
 | `SMTP_*`, `ALERT_EMAIL_TO` | Optional | Only if you want email alerts. |
+| `VITE_SUPABASE_URL` | Recommended | `https://<project-ref>.supabase.co` for the browser Supabase client (build-time). |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Recommended | Supabase **publishable** key (safe for the browser; never a secret key). |
 
 `ADMIN_*` and `BOOTSTRAP_DEVICE_*` are read **only while their tables are empty**, so they are
 safe to leave set (or remove them after the first successful boot). After the first deployment:
