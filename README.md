@@ -274,6 +274,33 @@ git-ignored).
 | `NOTIFICATION_TTL_DAYS` | `90` | Notifications older than this are pruned by the cron job. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | empty / `587` / `false` | Optional Nodemailer transport. Leave `SMTP_HOST` empty to disable email (in-app alerts still work). |
 | `ALERT_EMAIL_TO` | empty | Default alert recipient. |
+| `WHATSAPP_ENABLED` | `true` | Set `false` to turn off automatic WhatsApp alerts without removing the credentials. |
+| `WHATSAPP_PHONE` | empty | Alert recipient phone with country code (e.g. `+919003756453`). One number per deployment. |
+| `WHATSAPP_API_KEY` | empty | API key sent by CallMeBot after the recipient opts in (see **Free WhatsApp alerts** below). Leave empty to disable automatic WhatsApp delivery. |
+
+### Free WhatsApp alerts (optional, no paid API)
+
+Warning and critical alerts can be delivered as WhatsApp text messages through
+[CallMeBot](https://www.callmebot.com/blog/free-api-whatsapp-messages/) — a **free API for personal
+use** (unofficial; no Meta business account, no per-message fee):
+
+1. On the recipient phone's WhatsApp, send `I allow callmebot to send me messages` to CallMeBot's
+   bot number **+34 644 51 95 23**.
+2. CallMeBot replies with an API key (up to ~2 minutes; if it says the bot is full, retry later).
+3. Set `WHATSAPP_PHONE` (with country code) and `WHATSAPP_API_KEY` in `server/.env` / Vercel and
+   redeploy. Set `WHATSAPP_ENABLED=false` to pause delivery.
+4. Log in as admin → **Settings → WhatsApp alerts → Send test message** to verify.
+
+Notes:
+- Only `warning` and `critical` notifications are forwarded; `info` alerts stay in the dashboard.
+- CallMeBot only sends to the number that activated the key (personal use) and its bot availability
+  varies. Delivery failures are logged and never break sensor ingestion or alerts.
+- Every alert on the **Alerts** page also has a free official **Share on WhatsApp** button
+  (`wa.me` click-to-chat) — it opens WhatsApp with the alert pre-filled for the recipient set in
+  `VITE_WHATSAPP_ALERT_PHONE` (or any contact if unset), and you press send. This needs no API key.
+- If you need messages to many recipients, group chats, your own sender number, or guaranteed
+  uptime, that requires a paid provider (Meta WhatsApp Cloud API / Twilio / textmebot) or a
+  self-hosted unofficial gateway such as WAHA/Baileys (not suited to Vercel serverless).
 
 ### Client (`client/.env`)
 
@@ -283,6 +310,7 @@ git-ignored).
 | `VITE_PROXY_TARGET` | `http://127.0.0.1:5050` | Dev-server proxy target for `/api`. |
 | `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` | Supabase project URL for the browser-safe `supabase-js` client (`client/src/lib/supabase.js`). |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` | Supabase **publishable** key (browser-safe). Never put a secret/service-role key in the client or in `VITE_*`. |
+| `VITE_WHATSAPP_ALERT_PHONE` | `919003756453` | Optional default recipient (digits, country code) for the manual **Share on WhatsApp** button on the Alerts page (`wa.me` click-to-chat; no API key needed). |
 
 The dashboard's data CRUD (schedules, growth cycles, trays, notifications, settings, users) runs
 through the Express API, which talks to Supabase Postgres using `DATABASE_URL`. RLS stays enabled
@@ -575,6 +603,8 @@ The target repository/branch is `Uthiran07/fodder_sense` → `main`.
 | `SMTP_*`, `ALERT_EMAIL_TO` | Optional | Only if you want email alerts. |
 | `VITE_SUPABASE_URL` | Recommended | `https://<project-ref>.supabase.co` for the browser Supabase client (build-time). |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Recommended | Supabase **publishable** key (safe for the browser; never a secret key). |
+| `WHATSAPP_ENABLED`, `WHATSAPP_PHONE`, `WHATSAPP_API_KEY` | Optional | Free CallMeBot WhatsApp alerts for warning/critical notifications (see **Free WhatsApp alerts**). |
+| `VITE_WHATSAPP_ALERT_PHONE` | Optional | Default recipient (digits, country code) for the manual **Share on WhatsApp** button on the Alerts page. |
 
 `ADMIN_*` and `BOOTSTRAP_DEVICE_*` are read **only while their tables are empty**, so they are
 safe to leave set (or remove them after the first successful boot). After the first deployment:

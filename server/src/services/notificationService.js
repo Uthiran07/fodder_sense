@@ -3,6 +3,7 @@
 const { one, query } = require('../config/db');
 const { camelizeRow } = require('../utils/serialize');
 const emailService = require('./emailService');
+const whatsappService = require('./whatsappService');
 const logger = require('../utils/logger');
 
 /**
@@ -27,8 +28,8 @@ async function getCounts() {
 }
 
 /**
- * Creates an alert and (optionally) sends an email for warning/critical ones.
- * Returns null when suppressed by a cooldown.
+ * Creates an alert and (optionally) sends email / free WhatsApp messages for
+ * warning and critical ones. Returns null when suppressed by a cooldown.
  */
 async function createNotification({
   type,
@@ -39,6 +40,7 @@ async function createNotification({
   cooldownKey = null,
   cooldownMs = 0,
   email = true,
+  whatsapp = true,
 }) {
   if (cooldownKey && cooldownMs > 0) {
     const last = cooldowns.get(cooldownKey) || 0;
@@ -58,6 +60,16 @@ async function createNotification({
     emailService
       .sendAlertEmail({ subject: title, text: message })
       .catch((err) => logger.warn('Email alert error', { error: err.message }));
+  }
+
+  // Awaited so serverless runtimes (Vercel) don't freeze before the HTTP call
+  // finishes. The service never throws, so ingestion stays safe either way.
+  if (whatsapp && severity !== 'info') {
+    try {
+      await whatsappService.sendAlertWhatsApp({ title, message, severity });
+    } catch (err) {
+      logger.warn('WhatsApp alert error', { error: err.message });
+    }
   }
 
   return notification;

@@ -666,12 +666,23 @@ All mutations return the updated `{ total, unread, critical }` counts.
       "createdAt": "…",
       "updatedAt": "…"
     },
-    "emailConfigured": false
+    "emailConfigured": false,
+    "whatsapp": { "enabled": true, "configured": false, "phone": "" }
   }
 }
 ```
 
-The settings row is created lazily with defaults on first read.
+The settings row is created lazily with defaults on first read. `whatsapp` is non-secret status
+derived from the server's `WHATSAPP_*` environment variables (`configured` requires
+`WHATSAPP_ENABLED=true`, a valid `WHATSAPP_PHONE`, and `WHATSAPP_API_KEY`).
+
+### `POST /api/settings/whatsapp/test`
+
+Admin only. Sends a free CallMeBot test message to the configured `WHATSAPP_PHONE`.
+
+- Success: `{ data: { phone: "+91****453" }, message: "Test WhatsApp message sent to +91****453" }`.
+- Not configured: `400` asking for `WHATSAPP_PHONE` + `WHATSAPP_API_KEY`.
+- Provider/network failure: `502` with a short reason (never includes the API key).
 
 ### `PATCH /api/settings`
 
@@ -694,7 +705,7 @@ Side effects:
 - `systemEnabled: false` stops a running pump safely.
 - Changing `traditionalBaselineLitersPerDay` recalculates `baseline_liters` on historical
   `water_usage` rows.
-- Response: `{ data: { settings, emailConfigured }, message: "Settings saved" }`.
+- Response: `{ data: { settings, emailConfigured, whatsapp }, message: "Settings saved" }`.
 
 Example validation error:
 

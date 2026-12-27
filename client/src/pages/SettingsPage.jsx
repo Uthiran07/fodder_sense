@@ -8,6 +8,7 @@ import {
   Leaf,
   Mail,
   MapPin,
+  MessageCircle,
   Power,
   RotateCcw,
   Save,
@@ -19,6 +20,7 @@ import {
   Waves,
 } from 'lucide-react';
 import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
@@ -174,10 +176,13 @@ export default function SettingsPage() {
   const { t } = useLanguage();
   const { addToast } = useToast();
   const { setSettings: broadcastSettings } = useSocket();
+  const { isAdmin } = useAuth();
 
   const [initialForm, setInitialForm] = useState(DEFAULT_FORM);
   const [form, setForm] = useState(DEFAULT_FORM);
   const [emailConfigured, setEmailConfigured] = useState(false);
+  const [whatsapp, setWhatsapp] = useState({ enabled: true, configured: false, phone: '' });
+  const [testingWhatsApp, setTestingWhatsApp] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -193,6 +198,7 @@ export default function SettingsPage() {
       setInitialForm(next);
       setForm(next);
       setEmailConfigured(Boolean(data.emailConfigured));
+      setWhatsapp(data.whatsapp || { enabled: true, configured: false, phone: '' });
       setErrors({});
     } catch (err) {
       setLoadError(err.friendlyMessage || 'Could not load settings');
@@ -333,6 +339,7 @@ export default function SettingsPage() {
       setInitialForm(next);
       setForm(next);
       setEmailConfigured(Boolean(data.emailConfigured));
+      if (data.whatsapp) setWhatsapp(data.whatsapp);
       if (broadcastSettings) broadcastSettings(data.settings);
       addToast({
         title: 'Settings saved',
@@ -362,6 +369,26 @@ export default function SettingsPage() {
   const handleReset = () => {
     setForm(initialForm);
     setErrors({});
+  };
+
+  const handleTestWhatsApp = async () => {
+    setTestingWhatsApp(true);
+    try {
+      const res = await api.post('/settings/whatsapp/test');
+      addToast({
+        title: 'WhatsApp test sent',
+        message: res.data?.message || 'Check your WhatsApp for the test message.',
+        severity: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'WhatsApp test failed',
+        message: err.friendlyMessage || 'Could not send the WhatsApp test message.',
+        severity: 'critical',
+      });
+    } finally {
+      setTestingWhatsApp(false);
+    }
   };
 
   if (loading) {
@@ -801,6 +828,82 @@ export default function SettingsPage() {
           </Card>
         </motion.div>
       </div>
+
+      {/* Free WhatsApp alerts (CallMeBot) */}
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }}>
+        <Card className="p-5 sm:p-6">
+          <SectionTitle
+            icon={MessageCircle}
+            title="WhatsApp alerts (free)"
+            description="Send warning and critical farm alerts to WhatsApp using CallMeBot's free personal API — no paid WhatsApp Business plan."
+            tone="brand"
+            right={
+              <Badge color={whatsapp.configured ? 'green' : 'stone'} dot>
+                {whatsapp.configured ? 'WhatsApp ready' : 'Not configured'}
+              </Badge>
+            }
+          />
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+            <div className="flex-1 space-y-3">
+              {whatsapp.configured ? (
+                <p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+                  Warning and critical alerts are delivered to{' '}
+                  <span className="font-bold text-stone-900 dark:text-stone-100">{whatsapp.phone}</span>{' '}
+                  on WhatsApp. Info alerts stay in the dashboard. Delivery is controlled by the
+                  server&apos;s <code className="font-mono text-xs">WHATSAPP_*</code> environment variables.
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold text-stone-800 dark:text-stone-100">
+                    To activate free WhatsApp alerts for the alert phone:
+                  </p>
+                  <ol className="list-decimal ml-5 space-y-1.5 text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+                    <li>
+                      On that phone&apos;s WhatsApp, message CallMeBot at{' '}
+                      <span className="font-semibold">+34 644 51 95 23</span> with the text{' '}
+                      <code className="font-mono">I allow callmebot to send me messages</code>.
+                    </li>
+                    <li>
+                      The bot replies with an API key (may take up to 2 minutes; if the bot says it
+                      is full, try again later).
+                    </li>
+                    <li>
+                      Add <code className="font-mono">WHATSAPP_PHONE</code> (with country code) and{' '}
+                      <code className="font-mono">WHATSAPP_API_KEY</code> to Vercel → Environment
+                      Variables (or <code className="font-mono">server/.env</code> locally), then
+                      redeploy.
+                    </li>
+                  </ol>
+                </>
+              )}
+              {!whatsapp.configured && (
+                <p className="flex items-start gap-2 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  Until CallMeBot is set up, every alert has a free{' '}
+                  <span className="font-semibold">Share on WhatsApp</span> button on the Alerts page
+                  that opens WhatsApp with the message ready to send. In-app alerts always work.
+                </p>
+              )}
+            </div>
+            {isAdmin && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleTestWhatsApp}
+                loading={testingWhatsApp}
+                disabled={!whatsapp.configured || testingWhatsApp}
+                title={
+                  whatsapp.configured
+                    ? 'Send a test WhatsApp alert message'
+                    : 'Configure WHATSAPP_PHONE and WHATSAPP_API_KEY first'
+                }
+              >
+                <MessageCircle className="w-4 h-4" /> Send test message
+              </Button>
+            )}
+          </div>
+        </Card>
+      </motion.div>
 
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-1 pb-2">
         {isDirty && (

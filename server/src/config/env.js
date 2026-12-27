@@ -73,6 +73,13 @@ const schema = z.object({
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().default('Fodder Sense <alerts@foddersense.io>'),
   ALERT_EMAIL_TO: z.string().optional().default(''),
+
+  // Optional FREE WhatsApp alerts via CallMeBot (personal use; see README).
+  // Leave WHATSAPP_PHONE / WHATSAPP_API_KEY empty to disable.
+  WHATSAPP_ENABLED: boolString('true'),
+  WHATSAPP_PHONE: z.string().optional().default(''),
+  WHATSAPP_API_KEY: z.string().optional().default(''),
+  WHATSAPP_API_URL: z.string().optional().default('https://api.callmebot.com/whatsapp.php'),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -171,5 +178,11 @@ module.exports = {
     pass: env.SMTP_PASS,
     from: env.SMTP_FROM,
     to: env.ALERT_EMAIL_TO,
+  },
+  whatsapp: {
+    enabled: env.WHATSAPP_ENABLED,
+    phone: env.WHATSAPP_PHONE,
+    apiKey: env.WHATSAPP_API_KEY,
+    apiUrl: env.WHATSAPP_API_URL,
   },
 };

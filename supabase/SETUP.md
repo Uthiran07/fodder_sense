@@ -118,6 +118,10 @@ Option A/B above unless you deliberately convert it to a migration.
 | `DB_AUTO_MIGRATE` | `true` (default — apply `schema.sql` automatically if tables are missing) |
 | `VITE_SUPABASE_URL` | `https://ezakjpxjduqunisbavjv.supabase.co` (build-time, safe for browser) |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_Hi8l-egL12RPA-K0PNVgGw_qIEX097o` (publishable key only) |
+| `WHATSAPP_ENABLED` | `true` (set `false` to pause WhatsApp alerts) |
+| `WHATSAPP_PHONE` | Alert phone with country code, e.g. `+919003756453` |
+| `WHATSAPP_API_KEY` | Free CallMeBot API key obtained from that phone (see README → Free WhatsApp alerts) |
+| `VITE_WHATSAPP_ALERT_PHONE` | Optional `919003756453` — default recipient for the manual **Share on WhatsApp** button on Alerts |
 
 Optional: `BOOTSTRAP_DEVICE_ID` + `BOOTSTRAP_DEVICE_API_KEY` (only used while `devices` is
 empty — the demo device already fills it, so skip unless you want your own controller),

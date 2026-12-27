@@ -13,6 +13,7 @@ import {
   Droplets,
   Flame,
   Mail,
+  MessageCircle,
   Power,
   RefreshCw,
   Settings,
@@ -85,6 +86,22 @@ const TYPE_OPTIONS = [
 ];
 
 const PAGE_SIZE = 8;
+
+// Optional default recipient for the manual "Share on WhatsApp" action.
+// Keep digits only with country code (e.g. 919003756453). When empty, WhatsApp
+// lets the user pick any contact.
+const WHATSAPP_ALERT_PHONE = String(import.meta.env.VITE_WHATSAPP_ALERT_PHONE || '').replace(/\D/g, '');
+
+function buildWhatsAppShareUrl(notification) {
+  const prefix =
+    notification.severity === 'critical'
+      ? '🚨 Fodder Sense CRITICAL ALERT'
+      : notification.severity === 'warning'
+        ? '⚠️ Fodder Sense WARNING'
+        : 'ℹ️ Fodder Sense';
+  const text = `${prefix}\n${notification.title || ''}\n${notification.message || ''}`.trim();
+  return `https://wa.me/${WHATSAPP_ALERT_PHONE}?text=${encodeURIComponent(text)}`;
+}
 
 export default function NotificationsPage() {
   const { t } = useLanguage();
@@ -494,6 +511,17 @@ export default function NotificationsPage() {
                           <Check className="w-4 h-4" />
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          window.open(buildWhatsAppShareUrl(notification), '_blank', 'noopener,noreferrer')
+                        }
+                        aria-label={`Share "${notification.title}" on WhatsApp`}
+                        title="Share on WhatsApp (free)"
+                        className="p-2 rounded-xl text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-emerald-950 transition"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => deleteOne(notification)}

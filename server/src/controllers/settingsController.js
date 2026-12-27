@@ -4,6 +4,7 @@ const { getSettings, updateSettings } = require('../services/settingsService');
 const automationService = require('../services/automationService');
 const waterService = require('../services/waterService');
 const emailService = require('../services/emailService');
+const whatsappService = require('../services/whatsappService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -11,7 +12,11 @@ const getSettingsHandler = asyncHandler(async (_req, res) => {
   const settings = await getSettings();
   res.json({
     success: true,
-    data: { settings, emailConfigured: emailService.isConfigured() },
+    data: {
+      settings,
+      emailConfigured: emailService.isConfigured(),
+      whatsapp: whatsappService.getStatus(),
+    },
   });
 });
 
@@ -71,9 +76,34 @@ const updateSettingsHandler = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: { settings: updated, emailConfigured: emailService.isConfigured() },
+    data: {
+      settings: updated,
+      emailConfigured: emailService.isConfigured(),
+      whatsapp: whatsappService.getStatus(),
+    },
     message: 'Settings saved',
   });
 });
 
-module.exports = { getSettingsHandler, updateSettingsHandler };
+/** Admin-only: sends a free CallMeBot test message to the configured number. */
+const sendWhatsAppTestHandler = asyncHandler(async (_req, res) => {
+  const result = await whatsappService.sendTest();
+  if (!result.sent) {
+    if (result.reason === 'not_configured') {
+      throw ApiError.badRequest(
+        'WhatsApp alerts are not configured. Set WHATSAPP_PHONE and WHATSAPP_API_KEY, then redeploy.'
+      );
+    }
+    throw new ApiError(
+      502,
+      `WhatsApp test failed${result.error ? `: ${result.error}` : ' (provider error)'}`
+    );
+  }
+  res.json({
+    success: true,
+    data: { phone: result.phone },
+    message: `Test WhatsApp message sent to ${result.phone}`,
+  });
+});
+
+module.exports = { getSettingsHandler, updateSettingsHandler, sendWhatsAppTestHandler };
