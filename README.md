@@ -170,6 +170,9 @@ uthiran/
 │  └─ .env.example
 ├─ supabase/
 │  ├─ schema.sql                  Idempotent Postgres schema (11 tables, empty — no seed rows)
+│  ├─ seed.sql                    Optional demo/sample data (idempotent, fixed ids)
+│  ├─ seed_clear.sql              Removes only the sample data created by seed.sql
+│  ├─ SETUP.md                    Supabase + Vercel setup, env values, sample data & CRUD guide
 │  └─ README.md                   Schema overview & how to apply it
 ├─ firmware/fodder_sense_esp32/
 │  ├─ fodder_sense_esp32.ino      ESP32 sketch (telemetry push, command poll, ack, local failsafes)
@@ -292,7 +295,8 @@ only the API's Postgres connection can read/write). It inserts **zero rows**.
 
 You can apply it by pasting it into Supabase → SQL Editor, running `npm run db:push`, or simply
 letting the first API request apply it automatically (`DB_AUTO_MIGRATE=true`). See
-[`supabase/README.md`](supabase/README.md).
+[`supabase/README.md`](supabase/README.md). For a complete Supabase + Vercel walkthrough with
+optional demo data (add / edit / remove sample rows) see [`supabase/SETUP.md`](supabase/SETUP.md).
 
 ## Scripts
 
@@ -307,6 +311,7 @@ Run from the repository root (or with `npm --prefix server` / `npm --prefix clie
 | `npm run build:client` | Production build into `client/dist` |
 | `npm start` | Start API locally (serves `client/dist` if built) |
 | `npm run smoke` | End-to-end API smoke test against a running server (creates its own device/user/readings — use a test database) |
+| `npm run simulate` | Push live demo readings for the seeded `ESP32-DEMO-01` controller (optional `API_URL` / `DEVICE_API_KEY` / `SIMULATE_INTERVAL_MS` env) |
 | `npm run vercel-install` | Install command used by `vercel.json` |
 | `npm run vercel-build` | Build command used by `vercel.json` |
 

@@ -38,6 +38,26 @@ Any one of these works:
    `public.users` does not exist yet (`DB_AUTO_MIGRATE=true`, the default).
    An advisory lock prevents concurrent cold starts from racing each other.
 
+## Files in this folder
+
+| File | Purpose |
+| ---- | ------- |
+| `schema.sql` | Creates all tables, indexes, triggers and RLS (no rows) |
+| `seed.sql` | Optional demo/sample data (idempotent — safe to re-run to refresh) |
+| `seed_clear.sql` | Removes only the rows created by `seed.sql` (users are untouched) |
+| `SETUP.md` | Step-by-step Supabase + Vercel setup, env values, sample data and CRUD guide |
+
+## Demo / sample data
+
+Run `seed.sql` in the Supabase SQL Editor **after** `schema.sql` to populate a fresh project
+with a demo controller (`ESP32-DEMO-01`, API key `fodder-demo-device-key-2026`), 7 days of
+sensor readings, 30 days of water usage, two growing trays, schedules, pump logs, alerts and
+contact messages. All rows use fixed ids, so re-running refreshes them in place and
+`seed_clear.sql` removes them cleanly. Users are never inserted by either file — the admin is
+still created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` on first boot.
+
+`npm run simulate` pushes live demo readings for that controller (see `SETUP.md`).
+
 ## Security model
 
 - The Express API connects with the Supabase Postgres connection string
